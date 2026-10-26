@@ -128,9 +128,10 @@ frames (in-lane vehicles count for both sides). Script: `scripts/road_boundary_p
 
 ## Limits and open points
 
-- **Not shown while moving.** Both road bags are stationary. On Route2 only 51–87 frames had a
-  fused vehicle near an edge, too few to judge. Record a drive in traffic with
-  `scripts/record_rosbag.sh boundary_eval`, run from the worktree.
+- **Not shown while moving.** The obstacle numbers come from stationary bags. On Route2 only
+  51–87 frames had a fused vehicle near an edge, too few to judge, and the moving 2026-10-20
+  recordings had no traffic near the edge. Record a drive in traffic with
+  `scripts/record_rosbag.sh boundary_eval` (run from the worktree), or raw data to replay.
 - **The obstacle prompt costs SAM3 rate.** Before batching it took Route2 from 2.3 to 1.4 Hz;
   batching recovered most of it (4 terms: ~4.5 Hz under the full stack). `"car"` or `""` is
   cheaper; decision open.

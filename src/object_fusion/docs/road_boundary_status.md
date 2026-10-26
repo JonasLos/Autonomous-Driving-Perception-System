@@ -1,4 +1,4 @@
-# Road boundaries: where the work stands (2026-10-08)
+# Road boundaries: where the work stands (updated 2026-10-26)
 
 The note to start from when this work is picked up again. Detail lives in
 [`road_boundary.md`](road_boundary.md) (the downstream node and its A/B) and
@@ -12,16 +12,19 @@ obstacles near the edge, layer by layer, with its parameter and off value.
 
 | what | where | state |
 |---|---|---|
-| Vehicle checkout | `~/Downloads/Autonomous-Driving-Perception-System`, branch `radar_integration_and_fusion` | `road_boundary` committed (`695a874`), **off by default**. Otherwise untouched: `git status` shows only the 3 pre-existing untracked files. SAM3 submodule on `vehicle_deploy`. |
-| Upstream fixes | git **worktree** `~/Downloads/ADPS-upstream`, branch `upstream_boundary_fixes` | 7 commits on top of `radar_integration_and_fusion`, latest `36b5e22` |
-| SAM3 changes | submodule branch `upstream_boundary_fixes` | 5 commits on top of `vehicle_deploy`, latest `6909864`. The branch ref is also in the vehicle checkout's submodule repo, so the worktree's submodule commit resolves there. |
-| Docker images | `perception-sphereformer:upstream`, `perception-object-fusion:roadb` | `:latest` images untouched. SAM3 and YOLO have no branch image: they colcon-build whichever checkout the stack is started from. |
+| Vehicle checkout | `~/Downloads/Autonomous-Driving-Perception-System`, branch `radar_integration_and_fusion` | `road_boundary` is in it (`695a874`), **off by default**, WITHOUT the tracker fix. SAM3 submodule on `vehicle_deploy`. |
+| Upstream fixes | git **worktree** `~/Downloads/ADPS-upstream`, branch `upstream_boundary_fixes` | forked from `radar_integration_and_fusion` at `695a874`. It does **not** have the vehicle branch's later object-fusion work (grid clustering, clusters to 120 m, YOLO at 1280x960, late confirmation, live test tooling): merge `radar_integration_and_fusion` into it before running fusion from the worktree. |
+| SAM3 changes | submodule branch `upstream_boundary_fixes` (`PaavanBagla/SAM3_ROS_NODE`) | 5 commits on top of `vehicle_deploy`, latest `6909864` |
+| Docker images | `perception-sphereformer:upstream` (branch SphereFormer), `perception-object-fusion:roadb` (Oct 7 test image of `road_boundary`) | `perception-object-fusion:latest` is now built from the vehicle branch (Oct 25): it contains the `road_boundary` node, without the tracker fix. SAM3 and YOLO have no branch image: they colcon-build whichever checkout the stack is started from. |
 | Recordings and results | `~/fusion_data/recordings/` (`planner_ab_*`, `route2_*`, `roadb_inputs_*`, `planner_ab_plots/`) | persistent |
 | Session harness and logs | `~/fusion_data/upstream_boundary_session_2026-10-07/` (see its `README.md`) | copied out of `/tmp` before shutdown |
 | SAM3 compile cache | `~/.cache/huggingface/torchinductor_sam3` (~200 MB) | persistent; only used with `cuda_graphs` |
 
-Nothing is pushed to GitHub. The worktree symlinks `.env`, `scripts/lib`, `rosbags` and the
-weights from the vehicle checkout; never `git add` them.
+**On GitHub** (checked 2026-10-26, nothing local-only): main repo `radar_integration_and_fusion`
+and `upstream_boundary_fixes`; `Custom_YOLO_ROS` `vehicle_deploy`; `SAM3_ROS_NODE`
+`upstream_boundary_fixes`. Every submodule commit the two main-repo branches point to resolves on
+GitHub. The worktree symlinks `.env`, `scripts/lib`, `rosbags` and the weights from the vehicle
+checkout; never `git add` them.
 
 ## What is done
 
@@ -45,7 +48,7 @@ weights from the vehicle checkout; never `git add` them.
 1. **Tracker fix to the vehicle branch?** The `road_boundary` fix for crossed stations
    (re-initialise after 3 gated frames) exists only on `upstream_boundary_fixes`. Without it, a
    bad initialisation coasts for up to 3 s: a ~4 m swing of the planner's edge on Route2.
-   **If next week's vehicle test runs `road_boundary` from the vehicle checkout, it runs without
+   **Running `road_boundary` from the vehicle checkout (or the `:latest` image) runs without
    this fix.** Cherry-picking the `road_boundary.py` / `road_boundary_node.py` parts of `caddd21`
    is a small change.
 2. **Shoulder:** SphereFormer counts the dirt shoulder as road, SAM3 ("gravel road") does not.
@@ -76,10 +79,10 @@ that is ~0.7 s, against ~3 s at 1.5 Hz. Raise it (≈20–25) if source switches
 
 ## Testing still open
 
-- **Moving vehicle in traffic.** No recording exists with SphereFormer, SAM3 and odometry
-  together while driving. Record next week's drive with the `boundary_eval` category:
-  `scripts/record_rosbag.sh boundary_eval`. **Run it from the worktree**; the category exists only
-  on the branch's `topics.yaml`.
+- **Moving vehicle in traffic.** Moving recordings now exist (2026-10-20, below), but none with
+  traffic near the road edge, so the obstacle case is still only shown on stationary bags. Record
+  such a drive with `scripts/record_rosbag.sh boundary_eval`, **run from the worktree** (the
+  category exists only on the branch's `topics.yaml`), or record raw and replay it.
 - **Opt-in speed options with the whole vehicle software running** (planner, controller,
   drivers): pinning and `cuda_graphs` were measured with perception only. Check the controller
   loop rate and driver rates.
@@ -104,7 +107,10 @@ vehicle checkout. `docker compose up -d` does NOT restart an unchanged container
 `sam3_ros` explicitly after changing checkouts.
 
 Bags: Sep 22 `perception_input` (stationary, real road, with obstacles) for the planner-level
-A/B; Route2 `/media/avalocal/1.0 TB Disk/Route2_raw_data/rosbag2_2026_05_05-14_52_50` (public
+A/B; the first moving ones, 2026-10-20 in `rosbags/` (each with a `.txt` describing its setup):
+`raw_2026-10-20_14-12-20` (205 s, raw sensors only, to replay any perception version) and
+`boundary_eval_planning_2026-10-20_13-54-20` (146 s, branch SAM3/SphereFormer outputs and their
+inputs; no planner topics, no fusion outputs); Route2 `/media/avalocal/1.0 TB Disk/Route2_raw_data/rosbag2_2026_05_05-14_52_50` (public
 roads, ~19.5 m/s). For Route2, remap `/camera_fl/image_color:=/camera_fl/image`, leave radar
 out, use `text_prompt="paved road or gravel road"`, and judge it at perception level:
 `lmp_v10c` does not work on two-way roads at speed.
@@ -127,3 +133,6 @@ out, use `text_prompt="paved road or gravel road"`, and judge it at perception l
 - `cuda_graphs` graphs can only be recorded on the thread that recorded the first ones, so the
   warm-up runs on the inference thread.
 - Waiting with `pgrep -f PATTERN` / `pkill -f` matches the waiting shell itself; wait on PIDs.
+- `scripts/run_radar.sh --down` also kills the zenoh router (`rmw_zenohd`), which cuts the
+  drivers off the ROS graph. With drivers running, stop perception with `docker compose ... down`.
+  A router outage leaves new nodes seeing only `/rosout` and `/parameter_events`.
