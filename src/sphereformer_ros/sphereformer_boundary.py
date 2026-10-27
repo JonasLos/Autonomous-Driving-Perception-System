@@ -26,6 +26,7 @@ What the legacy rule (sphereformer_ros.ros_callback) does, and why each piece is
 from __future__ import annotations
 
 import math
+import threading
 from bisect import bisect_left
 from collections import deque
 
@@ -169,14 +170,22 @@ class TwistIntegrator:
     The same contract as object_fusion.ego_motion.TwistBuffer (which this container does not
     have): stamps are only compared to each other, a stamp past the newest sample is served
     from it for up to ``max_hold`` s, and anything else returns None rather than inventing motion.
+
+    Thread-safe: the node feeds it from an odometry callback on its own thread while the sweep
+    callback reads it.
     """
 
     def __init__(self, duration: float = 3.0, max_hold: float = 0.2):
         self.duration, self.max_hold = duration, max_hold
         self._t: deque = deque()
         self._v: deque = deque()
+        self._lock = threading.RLock()
 
     def add(self, t, vx, vy, wz):
+        with self._lock:
+            self._add(t, vx, vy, wz)
+
+    def _add(self, t, vx, vy, wz):
         if self._t and t <= self._t[-1]:
             if t < self._t[-1] - 1.0:          # bag rewind: start over
                 self._t.clear()
@@ -190,6 +199,10 @@ class TwistIntegrator:
             self._v.popleft()
 
     def _at(self, t):
+        with self._lock:
+            return self._at_unlocked(t)
+
+    def _at_unlocked(self, t):
         if not self._t or t < self._t[0] - self.max_hold or t > self._t[-1] + self.max_hold:
             return None
         i = bisect_left(self._t, t)
@@ -203,10 +216,14 @@ class TwistIntegrator:
         """(dpsi, dx, dy) of the vehicle frame from t0 to t1, in the t0 frame; None if unknown."""
         if t1 <= t0:
             return 0.0, 0.0, 0.0
+        with self._lock:
+            return self._motion_unlocked(t0, t1)
+
+    def _motion_unlocked(self, t0, t1):
         edges = [t0] + [t for t in self._t if t0 < t < t1] + [t1]
         psi, x, y = 0.0, 0.0, 0.0
         for a, b in zip(edges[:-1], edges[1:]):
-            tw = self._at(0.5 * (a + b))
+            tw = self._at_unlocked(0.5 * (a + b))
             if tw is None:
                 return None
             dt = b - a
