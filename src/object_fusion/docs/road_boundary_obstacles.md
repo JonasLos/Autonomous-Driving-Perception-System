@@ -28,7 +28,8 @@ Two layers fix this. They are independent and can be used together.
 ## Layer 1, downstream: `road_boundary_node`
 
 On the vehicle branch `radar_integration_and_fusion` (commit `695a874`), **off by default**;
-the tracker fix below is only on `upstream_boundary_fixes` (`caddd21`). Code:
+the tracker fix below came from `upstream_boundary_fixes` (`caddd21`) and is on the vehicle branch
+since `2a375ee` (2026-10-28). Code:
 `object_fusion/road_boundary.py` (rclpy-free, unit-tested), with `road_boundary_node.py` as the
 ROS wrapper.
 

@@ -12,10 +12,10 @@ obstacles near the edge, layer by layer, with its parameter and off value.
 
 | what | where | state |
 |---|---|---|
-| Vehicle checkout | `~/Downloads/Autonomous-Driving-Perception-System`, branch `radar_integration_and_fusion` | `road_boundary` is in it (`695a874`), **off by default**, WITHOUT the tracker fix. SAM3 submodule on `vehicle_deploy`. |
+| Vehicle checkout | `~/Downloads/Autonomous-Driving-Perception-System`, branch `radar_integration_and_fusion` | `road_boundary` is in it (`695a874`), **off by default**, with the tracker fix since `2a375ee`. SAM3 submodule on `vehicle_deploy`. |
 | Upstream fixes | git **worktree** `~/Downloads/ADPS-upstream`, branch `upstream_boundary_fixes` | forked from `radar_integration_and_fusion` at `695a874`. It does **not** have the vehicle branch's later object-fusion work (grid clustering, clusters to 120 m, YOLO at 1280x960, late confirmation, live test tooling): merge `radar_integration_and_fusion` into it before running fusion from the worktree. |
 | SAM3 changes | submodule branch `upstream_boundary_fixes` (`PaavanBagla/SAM3_ROS_NODE`) | 5 commits on top of `vehicle_deploy`, latest `6909864` |
-| Docker images | `perception-sphereformer:upstream` (branch SphereFormer; rebuilt 2026-10-28 with the odometry-thread fix `30a19c9`, checked on a replay: 394 sweeps, no "No odometry" warning), `perception-object-fusion:roadb` (Oct 7 test image of `road_boundary`) | `perception-object-fusion:latest` is now built from the vehicle branch (Oct 25): it contains the `road_boundary` node, without the tracker fix. SAM3 and YOLO have no branch image: they colcon-build whichever checkout the stack is started from. |
+| Docker images | `perception-sphereformer:upstream` (branch SphereFormer; rebuilt 2026-10-28 with the odometry-thread fix `30a19c9`, checked on a replay: 394 sweeps, no "No odometry" warning), `perception-object-fusion:roadb` (Oct 7 test image of `road_boundary`) | `perception-object-fusion:latest` is now built from the vehicle branch (Oct 25): it contains the `road_boundary` node, with the tracker fix since the 2026-10-28 rebuild (`2a375ee`). SAM3 and YOLO have no branch image: they colcon-build whichever checkout the stack is started from. |
 | Recordings and results | `~/fusion_data/recordings/` (`planner_ab_*`, `route2_*`, `roadb_inputs_*`, `planner_ab_plots/`) | persistent |
 | Session harness and logs | `~/fusion_data/upstream_boundary_session_2026-10-07/` (see its `README.md`) | copied out of `/tmp` before shutdown |
 | SAM3 compile cache | `~/.cache/huggingface/torchinductor_sam3` (~200 MB) | persistent; only used with `cuda_graphs` |
@@ -45,12 +45,11 @@ checkout; never `git add` them.
 
 ## Decisions waiting on you
 
-1. **Tracker fix to the vehicle branch?** The `road_boundary` fix for crossed stations
-   (re-initialise after 3 gated frames) exists only on `upstream_boundary_fixes`. Without it, a
-   bad initialisation coasts for up to 3 s: a ~4 m swing of the planner's edge on Route2.
-   **Running `road_boundary` from the vehicle checkout (or the `:latest` image) runs without
-   this fix.** Cherry-picking the `road_boundary.py` / `road_boundary_node.py` parts of `caddd21`
-   is a small change.
+1. ~~Tracker fix to the vehicle branch?~~ **Done 2026-10-28:** the `road_boundary` parts of
+   `caddd21` are on `radar_integration_and_fusion` as `2a375ee`, and `perception-object-fusion:latest`
+   was rebuilt with them. The vehicle stack's versions are now one script each:
+   `scripts/run_unmarked_v{1,2,3}.sh` and `scripts/run_marked.sh` (vehicle checkout; see its HANDOFF,
+   "One script per perception combination").
 2. **Shoulder:** SphereFormer counts the dirt shoulder as road, SAM3 ("gravel road") does not.
    On the branch the planner's road is ~0.9 m wider. Is that the road the planner should see?
 3. **`lmp_v10c` guards** (`enable_coherent_source_mode`, `enable_pair_dropout_hysteresis`, off by
