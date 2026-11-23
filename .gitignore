@@ -23,6 +23,8 @@ downloads/
 eggs/
 .eggs/
 lib/
+# scripts/lib holds shared shell helpers, not build output.
+!scripts/lib/
 lib64/
 parts/
 sdist/

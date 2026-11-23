@@ -7,9 +7,9 @@ TOPIC_FILE="$(default_topic_file)"
 
 require_yq || exit 1
 
-# === Extract all topic strings under "topics" (v4 yq syntax) ===
+# === Extract all topic strings under "topics" ===
 echo "Parsing topics from $TOPIC_FILE..."
-TOPICS=$(yq eval '.topics | .. | select(tag == "!!str")' "$TOPIC_FILE" | sort -u)
+TOPICS=$(all_topics "$TOPIC_FILE" | sort -u)
 
 if [[ -z "$TOPICS" ]]; then
     echo "[ERROR] No topics found in the YAML file."

@@ -177,10 +177,7 @@ fi
 
 # === Guardrail: never republish what a container is already publishing ===
 mapfile -t INTERNAL < <(internal_topics "$TOPIC_FILE")
-mapfile -t IN_BAG < <(
-    yq e '.rosbag2_bagfile_information.topics_with_message_count[].topic_metadata.name' \
-        "$METADATA" 2>/dev/null | sort -u
-)
+mapfile -t IN_BAG < <(bag_topics "$METADATA" 2>/dev/null | sort -u)
 
 declare -a COLLIDING=()
 for topic in "${PLAY_TOPICS[@]}"; do

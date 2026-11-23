@@ -23,7 +23,7 @@ INVALID_CATEGORIES=()
 
 for CATEGORY in "${CATEGORIES[@]}"; do
     # Extract topic paths for this category
-    TOPIC_PATHS=$(yq e ".categories.${CATEGORY}[]" "$TOPIC_FILE" 2>/dev/null)
+    TOPIC_PATHS=$(category_entries "$TOPIC_FILE" "$CATEGORY" 2>/dev/null)
 
     if [[ -z "$TOPIC_PATHS" ]]; then
         INVALID_CATEGORIES+=("$CATEGORY")
@@ -38,7 +38,7 @@ done
 # === Handle Invalid Categories ===
 if [[ ${#INVALID_CATEGORIES[@]} -gt 0 ]]; then
     echo "[ERROR] Invalid categories: ${INVALID_CATEGORIES[*]}"
-    echo "Valid categories are: $(yq e '.categories | keys | join(" ")' "$TOPIC_FILE")"
+    echo "Valid categories are: $(category_names "$TOPIC_FILE")"
     exit 1
 fi
 

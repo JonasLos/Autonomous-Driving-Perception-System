@@ -204,6 +204,8 @@ categories:
     - topics.raw.camera_rear_1
     - topics.raw.camera_rear_2
     - topics.raw.camera_rear_3
+    - topics.raw.camera_rear_4
+    - topics.raw.camera_rear_5
     - topics.raw.lidar_tc
     - topics.raw.lidar_tl
     - topics.raw.lidar_tr
