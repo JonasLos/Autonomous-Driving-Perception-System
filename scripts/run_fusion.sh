@@ -25,7 +25,7 @@
 # Other settings:
 #   --debug-clouds    PUBLISH_DEBUG_CLOUDS=true     ground/non-ground clouds for RViz
 #                     ODOM_TOPIC=/novatel/oem7/odom (twist only; /odom_grid's is bit-identical)
-#                     EGO_YAW_CORRECTION_DEG=-5.35  lidar_tc -> ego yaw
+#                     EGO_YAW_CORRECTION_DEG=0.60   lidar_tc -> ego yaw (blue jeep; perception_common/configs.py)
 #   --exact-clusters  CLUSTER_METHOD=exact CLUSTER_MAX_LATERAL=10.0  the pre-2026-10-20 cluster
 #                     linking (KD-tree pairs) with the 10 m crop it needs in trees. The default
 #                     is grid linking with no crop. Live: ros2 param set /lidar_cluster_detector
@@ -59,7 +59,7 @@ MODE="vehicle"; BAG=""; ACTION="up"
 export PUBLISH_MODE="${PUBLISH_MODE:-filtered}"
 export ENABLE_RADAR_ONLY_BIRTH="${ENABLE_RADAR_ONLY_BIRTH:-false}"
 export ENABLE_EXTENT_ESTIMATION="${ENABLE_EXTENT_ESTIMATION:-false}"
-export EGO_YAW_CORRECTION_DEG="${EGO_YAW_CORRECTION_DEG:--5.35}"
+export EGO_YAW_CORRECTION_DEG="${EGO_YAW_CORRECTION_DEG:-0.60}"
 # The ground-flagged projection is the adopted rule (default since 2026-10-05; until then it
 # needed --ground). /lidar_2d_projection is the rollback.
 export PROJECTION_TOPIC="${PROJECTION_TOPIC:-/perception/lidar_2d_projection_ground}"

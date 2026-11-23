@@ -26,6 +26,8 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+from perception_common.configs import LIDAR_HEIGHT_M
+
 __all__ = ["ClusterParams", "Cluster", "cluster_nonground", "associate_clusters",
            "CLUSTER_GATE_BASE_M", "CLUSTER_GATE_PER_M"]
 
@@ -49,10 +51,12 @@ class ClusterParams:
     #: still 10 Hz. The grid bands (grid_bands) span twice the range, so a band's largest gap
     #: exceeds its nearest point's own gap by ~0.24 m instead of ~0.12 m, about one voxel.
     max_range: float = 120.0
-    #: Height band in lidar_tc (sensor 2.37 m above the road): 0.15 m to 3.3 m above ground.
-    z_min: float = -2.22
-    z_max: float = 0.93
+    #: Height band in lidar_tc: 0.15 m to 3.3 m above ground (sensor LIDAR_HEIGHT_M above the road;
+    #: blue jeep 2.572 -> -2.422 / 0.728, white jeep was 2.37 -> -2.22 / 0.93).
+    z_min: float = 0.15 - LIDAR_HEIGHT_M
+    z_max: float = 3.3 - LIDAR_HEIGHT_M
     #: The ego vehicle's own footprint in lidar_tc, to exclude self-returns.
+    #: TODO(blue): measured on the white jeep; check against the blue jeep's body.
     ego_box: tuple = (-3.5, 1.5, -1.2, 1.2)        # x_min, x_max, y_min, y_max
     voxel: float = 0.2
     #: Neighbour gap: gap_base + gap_per_m * range. Ring spacing grows ~linearly with range.

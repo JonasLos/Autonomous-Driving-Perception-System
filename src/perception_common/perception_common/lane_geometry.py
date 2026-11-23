@@ -65,11 +65,13 @@ __all__ = [
 ]
 
 # Azimuth of the ego path in the LiDAR frame, in degrees. Not a tuning knob: it is the yaw of
-# lidar_tc against the vehicle axis, measured at -5.354 deg from the detected lanes themselves over
-# 159 straight-road frames and corroborated by the bumper radar (-5.443), camera_fl's optical axis
-# (-5.061) and the lane vanishing point (-4.95). Set it to 0.0 once lidar_tc -> base_link carries a
-# real calibration instead of identity and the points arrive already in the vehicle frame.
-DEFAULT_EGO_YAW_DEG = -5.35
+# lidar_tc against the vehicle axis, a property of how the LiDAR is mounted. The value lives in
+# perception_common.configs (blue jeep: +0.60 deg). The white jeep's was -5.35, measured from its
+# detected lanes over 159 straight-road frames (-5.354) and corroborated by its radar (-5.443) and
+# camera_fl optical axis (-5.061); the rest of this module's commentary still quotes those numbers.
+# Set it to 0.0 once lidar_tc -> base_link carries a real calibration instead of identity and the
+# points arrive already in the vehicle frame.
+from perception_common.configs import EGO_YAW_IN_LIDAR_DEG as DEFAULT_EGO_YAW_DEG  # noqa: E402
 
 # Ranked ahead of the score, so a pair the near window can reach always beats one it cannot,
 # however good the latter's numbers look on its own far-field evidence.

@@ -71,6 +71,9 @@ __all__ = [
 #: ``lidar_tc -> ego`` StaticTransformBroadcaster publishes.
 EGO_YAW_IN_LIDAR_DEG = DEFAULT_EGO_YAW_DEG
 
+#: TODO(blue): RADAR_BORESIGHT_VS_TRAVEL_DEG and INS_BODY_VS_TRAVEL_DEG were fitted on white-jeep
+#: drives. Refit them on the blue jeep once its radar is calibrated (its delphi_esr_radar TF is
+#: still a copy of the white jeep's).
 #: Fitted boresight offset of ``delphi_esr_radar`` from the direction of travel, degrees.
 #: Near zero is the finding: the radar frame is the vehicle axis.
 RADAR_BORESIGHT_VS_TRAVEL_DEG = 0.041

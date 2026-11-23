@@ -27,6 +27,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import object_ab as oa  # noqa: E402
 
+#: TODO(blue): white-jeep IMU position; blue imu_link is (-0.665, +0.030) in vehicle_platform extrinsics.yaml.
 #: Vendor geometry: the IMU sits at (-0.658, +0.159) in lidar_tc, so the LiDAR is this far from the
 #: IMU in vehicle axes. Same quantity as HANDOFF to-do 13, which is still open -- the sweep below
 #: reports how sensitive the answer is to it.

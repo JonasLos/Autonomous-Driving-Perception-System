@@ -40,6 +40,8 @@ import bisect
 
 import numpy as np
 
+from perception_common.configs import LIDAR_HEIGHT_M
+
 __all__ = ["GroundSegmenter", "segment_ground_fallback", "patchworkpp_available",
            "levelling_rotation", "road_plane_slopes", "quaternion_roll_pitch_deg",
            "slopes_from_attitude", "ODOM_TILT_COEF", "LevelledGroundSegmenter", "attitude_at"]
@@ -54,7 +56,7 @@ def patchworkpp_available() -> bool:
 
 
 def segment_ground_fallback(xyz, *, n_rings=12, n_sectors=36, max_range=120.0,
-                            sensor_height=2.37, height_margin=0.25,
+                            sensor_height=LIDAR_HEIGHT_M, height_margin=0.25,
                             max_slope=0.25, min_cell_points=6):
     """Polar-grid ground segmentation. Returns a boolean mask, True where GROUND.
 
@@ -62,7 +64,8 @@ def segment_ground_fallback(xyz, *, n_rings=12, n_sectors=36, max_range=120.0,
     than global because these roads fall ~1.4 cm per metre, so a single flat threshold across
     the sweep misclassifies the far field on any real camber or grade.
 
-    ``sensor_height`` is measured on this vehicle: the LiDAR sits 2.37 m above the road
+    ``sensor_height`` defaults to perception_common.configs.LIDAR_HEIGHT_M (blue jeep 2.572 m).
+    White-jeep history: the LiDAR sat 2.37 m above the road
     (jeep_selfcal_loc measured 2.366 +- 0.005; a direct median of near-field ground returns gives
     2.394; this module shipped with 2.46, which was wrong). Points far above the expected road
     are never even considered as seeds, which stops a van roof from defining the ground plane for
@@ -209,6 +212,8 @@ def attitude_at(samples, t, max_gap):
 #: gravity, but a banked road tilts with the car, so only ~0.8x of roll (0.5x of pitch) shows up
 #: as road tilt in the sensor; the constant row is the static LiDAR mount tilt (~0.8 deg); the
 #: small cross terms are the 5.35 deg yaw between lidar_tc and the vehicle axis.
+#: TODO(blue): fitted on the WHITE jeep (its mount tilt and -5.35 deg yaw). The blue jeep's lidar
+#: sits pitched ~3 deg (perception_common.configs) -- refit with scripts/lean_ab.py on blue bags.
 ODOM_TILT_COEF = ((-0.00107, -0.01451),      # per degree of roll
                   (+0.00884, -0.00048),      # per degree of pitch
                   (-0.00919, -0.01419))      # constant
@@ -226,7 +231,7 @@ def slopes_from_attitude(roll_deg, pitch_deg, coef=ODOM_TILT_COEF, include_mount
 class GroundSegmenter:
     """Ground segmentation with a chosen backend. ``segment(xyz) -> ground mask``."""
 
-    def __init__(self, backend="auto", sensor_height=2.37, max_range=None, patchwork_params=None,
+    def __init__(self, backend="auto", sensor_height=LIDAR_HEIGHT_M, max_range=None, patchwork_params=None,
                  **fallback_kw):
         """``max_range`` applies to Patchwork++, whose library default is 80 m -- it does not
         segment beyond that, so the far field keeps its road returns unless this is raised.
@@ -308,7 +313,7 @@ class LevelledGroundSegmenter:
     Pitch/roll signs are the odometry's own; the coefficients absorb the convention.
     """
 
-    def __init__(self, backend="auto", sensor_height=2.37, max_range=None, near_range=25.0,
+    def __init__(self, backend="auto", sensor_height=LIDAR_HEIGHT_M, max_range=None, near_range=25.0,
                  coef=ODOM_TILT_COEF, patchwork_params=None):
         self.near_range = float(near_range)
         self.coef = coef

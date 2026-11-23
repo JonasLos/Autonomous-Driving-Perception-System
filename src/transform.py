@@ -28,7 +28,7 @@ import torch
 import yaml
 from sensor_msgs.msg import CameraInfo, PointCloud2, PointField
 
-from perception_common.configs import PROJ, T1
+from perception_common.configs import CAMERA_FL_IMAGE_WH, PROJ, T1
 from perception_common.stamp_sync import StampMatchedBuffer, apply_bounded_parameters
 from perception_common.utils import (
     crop_pointcloud,
@@ -111,8 +111,10 @@ class LidarTo2DProjection(Node):
         # whenever it goes missing. The camera is fixed, so these are the right numbers --
         # matching camera_info exists to detect a divergent or dead stream, not to track a
         # resolution that actually changes.
-        self.image_width = int(round(float(PROJ[0, 2]) * 2.0))
-        self.image_height = int(round(float(PROJ[1, 2]) * 2.0))
+        # Capped at the real image size: 2*cx, 2*cy overshoots it on the blue jeep (2077x1560
+        # against 2064x1544), which would keep returns that land past the image edge.
+        self.image_width = min(int(round(float(PROJ[0, 2]) * 2.0)), CAMERA_FL_IMAGE_WH[0])
+        self.image_height = min(int(round(float(PROJ[1, 2]) * 2.0)), CAMERA_FL_IMAGE_WH[1])
 
         # A camera_info this far from the sweep is not describing the same moment. Generous
         # compared to the fusion nodes' bound because camera_info is low-rate and its content

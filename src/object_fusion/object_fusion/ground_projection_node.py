@@ -41,6 +41,7 @@ from nav_msgs.msg import Odometry
 from sensor_msgs.msg import CameraInfo, PointCloud2, PointField
 from sensor_msgs_py import point_cloud2
 
+from perception_common.configs import LIDAR_HEIGHT_M
 from perception_common.utils import crop_pointcloud, stamp_to_seconds
 from object_fusion.flagged_cloud import decode_fields
 from object_fusion.ground_segmentation import (
@@ -69,13 +70,15 @@ class GroundProjectionNode(Node):
         self._out = cfg["topics"]["measurements"]["projection_ground_flagged"]
 
         backend = str(self.declare_parameter("ground_backend", "auto").value)
-        # 2.37 m above the road. Two independent measurements agree and both disagree with the
+        # Default from perception_common.configs.LIDAR_HEIGHT_M (blue jeep 2.572 m). The note
+        # below is the white jeep's history: its LiDAR sat 2.37 m above the road. Two
+        # independent measurements agreed there and both disagreed with the
         # 2.46 this shipped with: jeep_selfcal_loc's calib/measured_calibration.yaml has
         # 2.366 +- 0.005 (corridor crop, calm sweeps) and a direct median of near-field ground
         # returns here gives 2.394. MEASURED INERT for Patchwork++ -- scripts/lean_ab.py at 2.46
         # and 2.37 produces byte-identical tables, because its adaptive thresholds re-learn the
         # offset -- so this is a correctness fix, not a behaviour change.
-        sensor_height = float(self.declare_parameter("sensor_height", 2.37).value)
+        sensor_height = float(self.declare_parameter("sensor_height", LIDAR_HEIGHT_M).value)
         max_range = float(self.declare_parameter("ground_max_range", 120.0).value)
         # transform.py's crop, so the published point set matches what ground_ab.py scored.
         self._crop_range = float(self.declare_parameter("crop_max_range", 150.0).value)

@@ -23,7 +23,7 @@ services:
       PUBLISH_MODE: "${PUBLISH_MODE:-filtered}"
       ENABLE_RADAR_ONLY_BIRTH: "${ENABLE_RADAR_ONLY_BIRTH:-false}"
       ENABLE_EXTENT_ESTIMATION: "${ENABLE_EXTENT_ESTIMATION:-false}"
-      EGO_YAW_CORRECTION_DEG: "${EGO_YAW_CORRECTION_DEG:--5.35}"
+      EGO_YAW_CORRECTION_DEG: "${EGO_YAW_CORRECTION_DEG:-0.60}"
       # Ground-flagged projection (Patchwork++); /lidar_2d_projection is the rollback.
       PROJECTION_TOPIC: "${PROJECTION_TOPIC:-/perception/lidar_2d_projection_ground}"
       ODOM_TOPIC: "${ODOM_TOPIC:-/novatel/oem7/odom}"

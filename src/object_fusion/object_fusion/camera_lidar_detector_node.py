@@ -29,7 +29,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from yolo_msgs.msg import DetectionArray
 from fusion_msgs.msg import Detection3D, Detection3DArray
 
-from perception_common.configs import PROJ
+from perception_common.configs import CAMERA_FL_HEIGHT_M, PROJ
 from perception_common.stamp_sync import DEFERRED, StampMatchedBuffer
 from perception_common.utils import stamp_to_seconds
 
@@ -118,12 +118,10 @@ class CameraLidarDetectorNode(Node):
         # Emit an object for a 2D box with NO LiDAR return, ranged from box geometry.
         self._enable_camera_only = bool(
             self.declare_parameter("enable_camera_only_fallback", False).value)
-        # Camera height above the road, metres. DERIVED: the LiDAR sits 2.37 m above the road
-        # (jeep_selfcal_loc measured 2.366 +- 0.005; a direct median of near-field ground returns
-        # gives 2.394; the 2.46 this shipped with was wrong) and tf_static puts camera_fl at
-        # z = -0.8425 relative to lidar_tc, so 2.37 - 0.8425 = 1.5275.
+        # Camera height above the road, metres. DERIVED in perception_common.configs: LiDAR
+        # height plus camera_fl's z in lidar_tc (blue jeep 2.572 - 0.840 = 1.732; white was 1.5275).
         self._camera_height = float(
-            self.declare_parameter("camera_height_m", 1.5275).value)
+            self.declare_parameter("camera_height_m", CAMERA_FL_HEIGHT_M).value)
         self._skipped_no_points = 0
         # A box whose every LiDAR return segmentation calls ground: publish nothing (false) or
         # fall back to all its points (true, the original rule). See select_object_points: the

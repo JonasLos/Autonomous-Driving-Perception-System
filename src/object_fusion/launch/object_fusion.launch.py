@@ -17,6 +17,10 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+# Vehicle geometry comes from the single calibration file (blue jeep).
+from perception_common.configs import (CAMERA_FL_HEIGHT_M, EGO_YAW_IN_LIDAR_DEG,
+                                       LIDAR_HEIGHT_M)
+
 _FLOAT = {"ego_yaw_correction_deg", "ego_z_offset", "measurement_lag", "sigma_long",
           "sensor_height", "camera_height_m", "assoc_max_dist", "merge_max_dist",
           "sticky_sanity_dist", "turn_velocity_k", "cluster_max_lateral", "cluster_max_range",
@@ -41,7 +45,7 @@ _ARGS = {
     "publish_mode": "filtered",
     "enable_radar_only_birth": "false",
     "enable_extent_estimation": "false",
-    "ego_yaw_correction_deg": "-5.35",
+    "ego_yaw_correction_deg": f"{EGO_YAW_IN_LIDAR_DEG}",
     "ego_z_offset": "0.0",
     "measurement_lag": "0.12",
     "sigma_long": "2.0",
@@ -66,7 +70,7 @@ _ARGS = {
     "ground_backend": "auto",
     "ground_max_range": "120.0",
     "publish_debug_clouds": "false",
-    "sensor_height": "2.37",
+    "sensor_height": f"{LIDAR_HEIGHT_M}",
     # Level the near field (< levelling_near_range) by odometry roll/pitch before Patchwork++;
     # beyond it the labels are the unlevelled ones. Measured: see LevelledGroundSegmenter.
     "ground_levelling": "true",
@@ -91,7 +95,7 @@ _ARGS = {
     # truck -> train relabel made a 200 m box).
     "enable_class_vote": "true",
     "class_vote_window_s": "2.0",
-    "camera_height_m": "1.5275",
+    "camera_height_m": f"{CAMERA_FL_HEIGHT_M:.4f}",
     "assoc_max_dist": "6.0",
     "merge_max_dist": "2.5",
     "radar_camera_gate": "true",

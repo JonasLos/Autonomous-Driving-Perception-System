@@ -5,8 +5,9 @@ topics:
     # exist. image_proc's debayer_node derives /camera_<x>/image_color from it, but that
     # node runs a standing ~0.5s backlog, so subscribe to the raw topic and let
     # cv_bridge debayer bayer_rggb8 -> bgr8 in-process instead.
-    # Rear cameras are /camera_rear_1..3/; the rc/tl/tr names survive only as TF frames
-    # and calibration filenames, and nothing maps them onto the three namespaces.
+    # Blue jeep: five rear Arena cameras, /camera_rear_1..5/image (vehicle_platform
+    # rear_cameras_only.launch.py), each calibrated under its own frame name in the
+    # 2026-10-28 MSA run. The old rc/tl/tr names are gone (rear_1 ~ tl, rear_2 ~ rc, rear_3 ~ tr).
     camera: "/camera_fl/image"
     radar: "/delphi_esr_interface/radar/tracks"
     camera_fl: "/camera_fl/image"
@@ -14,6 +15,16 @@ topics:
     camera_rear_1: "/camera_rear_1/image"
     camera_rear_2: "/camera_rear_2/image"
     camera_rear_3: "/camera_rear_3/image"
+    camera_rear_4: "/camera_rear_4/image"
+    camera_rear_5: "/camera_rear_5/image"
+    # Topic names in the compressed-image blue-jeep recordings (rosbag2_2026_08_18-15_32_55;
+    # the rear_N mapping was checked against tf_static roll angles and image content on
+    # 2026-08-31). These are only bag-side names: nothing in the live stack subscribes to them.
+    camera_fl_bag: "/camera_fl/image_color/compressed"
+    camera_fr_bag: "/camera_fr/image_color/compressed"
+    camera_rear_1_bag: "/camera_rear_1/image_color/compressed"
+    camera_rear_2_bag: "/camera_rear_2/image_color/compressed"
+    camera_rear_3_bag: "/camera_rear_3/image_color/compressed"
     imu: "/imu/data_raw"
     gps_imu: "/gps/imu"
     lidar_tc_packets: "/lidar_tc/velodyne_packets"

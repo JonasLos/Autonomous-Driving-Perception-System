@@ -66,6 +66,8 @@ BANDS = [(3, 9), (9, 15), (15, 20)]
 CURVE_ACC = 1.5                      # m/s^2 of v*omega; above this a sweep counts as a curve
 CORRIDOR_HALF_WIDTH = 6.0            # m either side of the vehicle's current path arc
 EGO_YAW_DEG = -5.35                  # vehicle axis in lidar_tc (see HANDOFF)
+# TODO(blue): white-jeep value. Use perception_common.configs.EGO_YAW_IN_LIDAR_DEG (+0.60) when
+# refitting ODOM_TILT_COEF on blue-jeep bags.
 
 
 def stamp(h):

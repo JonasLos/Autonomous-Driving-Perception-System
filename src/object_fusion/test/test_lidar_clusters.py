@@ -130,11 +130,12 @@ def test_lateral_crop_keeps_near_drops_far():
 
 
 def test_lateral_crop_is_measured_in_the_ego_frame():
-    """lidar_tc is yawed -5.35 deg from ego; at x = 50 m that is ~4.7 m of lateral."""
+    """White jeep: lidar_tc yawed -5.35 deg from ego; at x = 50 m that is ~4.7 m of lateral.
+    The yaw is explicit so this tests the crop, whatever vehicle configs.py describes."""
     from object_fusion.frames import ego_tf_yaw_rad, lidar_to_ego
-    rot = -ego_tf_yaw_rad(None)
+    rot = -ego_tf_yaw_rad(-5.35)
     obj = box(50, 12.0, 2, 2)
-    y_ego = lidar_to_ego([[50.0, 12.0]])[0, 1]
+    y_ego = lidar_to_ego([[50.0, 12.0]], correction_deg=-5.35)[0, 1]
     assert y_ego > 15.0                      # 12 m in lidar_tc is beyond 15 m in ego
     assert cluster_nonground(obj, ClusterParams(max_lateral=15.0, lateral_rot_rad=rot)) == []
     assert len(cluster_nonground(obj, ClusterParams(max_lateral=15.0))) == 1   # unrotated: kept

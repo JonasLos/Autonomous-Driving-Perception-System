@@ -4,6 +4,8 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+from perception_common.lane_geometry import DEFAULT_EGO_YAW_DEG
+
 
 def generate_launch_description():
     # Live vehicle is the primary target, so sim time is off by default. Set
@@ -95,9 +97,10 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'lane_ego_yaw_deg',
-            default_value='-5.35',
+            default_value=str(DEFAULT_EGO_YAW_DEG),
             description=(
-                "Azimuth of the ego path in the LiDAR frame, in degrees. lidar_tc is yawed "
+                "Azimuth of the ego path in the LiDAR frame, in degrees (default from "
+                "perception_common.configs; blue jeep +0.60). On the white jeep lidar_tc was yawed "
                 "about 5.35 deg from the vehicle axis, so y=0 is not the ego path -- it "
                 "diverges by 9.4 cm per metre of range, which is what made the lane selector "
                 "jump to the neighbouring lane. Measured from the detected lanes themselves "

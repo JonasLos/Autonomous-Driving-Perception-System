@@ -93,6 +93,7 @@ from radar_ros.radar_geometry import cartesian_to_polar, gate_tracks  # noqa: E4
 # (-0.658, 0.159). Phase 0 fitted the LONGITUDINAL arm at 3.63 +/- 0.02 m, matching 3.573
 # here; the lateral term did NOT fit (-0.111 measured vs -0.809 expected) and is unresolved,
 # so it is carried from the survey and flagged rather than trusted.
+# TODO(blue): white-jeep survey (radar 2.915,-0.65 minus IMU -0.658,0.159); the blue radar is uncalibrated.
 LEVER_IMU_TO_RADAR = (3.573, -0.809)
 
 FUSED = "/fused_bbox"

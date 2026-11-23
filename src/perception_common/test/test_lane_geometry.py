@@ -567,10 +567,15 @@ def test_ego_ray_picks_the_lane_the_vehicle_is_in_when_the_near_field_is_dark():
     diverged from ``y = 0`` by 1.87 m, more than half a lane width, so ``y = 0`` is no longer
     between the ego boundaries at all: it sits inside the *left* lane. A point reference
     therefore reports the wrong lane as the contained one and wins on tier as well as on score.
-    """
-    lanes = three_lanes()
 
-    sel = LanePairSelector(GRID, switch_debounce=1)
+    Pinned to the white jeep's -5.35 deg mount yaw, where the defect was found: at the blue
+    jeep's +0.60 deg the shear (1 cm/m) is too small to cross a lane by 50 m.
+    """
+    white_yaw = -5.35
+    lanes = [resample(sheared_lane(d, 20.0, 50.0, yaw_deg=white_yaw))
+             for d in (-5.25, -1.75, 1.75, 5.25)]
+
+    sel = LanePairSelector(GRID, switch_debounce=1, ego_yaw_deg=white_yaw)
     pair, _ = sel.select(lanes)
     assert pair is not None
     assert pair.left is lanes[2] and pair.right is lanes[1]

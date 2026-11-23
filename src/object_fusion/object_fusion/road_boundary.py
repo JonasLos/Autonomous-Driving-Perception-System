@@ -130,7 +130,7 @@ class BoundaryParams:
     # and hood returns (0.8-0.9 m from lidar_tc) "car", and each one would shadow a whole
     # bearing. Measured on perception_input_2026-09-22_14-21-45: 42% of samples read occluded
     # until these were excluded.
-    ego_radius: float = 3.0
+    ego_radius: float = 3.0  # TODO(blue): white-jeep roof/hood; check on the blue jeep
     # Obstacle returns needed before a bearing is shadowed, or before an extreme counts as having
     # an obstacle just beyond it. Single misclassified "car" points were enough to occlude whole
     # bearings on the selfcal replay. Box-filled fused objects are dense and always qualify.

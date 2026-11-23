@@ -9,9 +9,12 @@ from perception_common.configs import PROJ
 def test_image_size_comes_from_the_principal_point():
     """transform.py derives its fallback image size the same way; they must agree or the
     two would mask against different bounds and keep different points."""
+    from perception_common.configs import CAMERA_FL_IMAGE_WH
     w, h = image_size_from_proj()
-    assert (w, h) == (int(round(PROJ[0, 2] * 2)), int(round(PROJ[1, 2] * 2)))
-    assert (w, h) == (2063, 1543)
+    cap_w, cap_h = CAMERA_FL_IMAGE_WH
+    assert (w, h) == (min(int(round(PROJ[0, 2] * 2)), cap_w), min(int(round(PROJ[1, 2] * 2)), cap_h))
+    # Never larger than the real image, whatever the principal point does.
+    assert w <= cap_w and h <= cap_h
 
 
 def test_points_behind_the_camera_are_dropped_not_folded():
@@ -78,7 +81,11 @@ def test_the_principal_point_estimate_is_one_pixel_short_of_camera_info():
     from object_fusion.projection import CAMERA_INFO_WH
     fw, fh = image_size_from_proj()
     assert CAMERA_INFO_WH == (2064, 1544)
-    assert (CAMERA_INFO_WH[0] - fw, CAMERA_INFO_WH[1] - fh) == (1, 1)
+    # The white jeep's principal point made the estimate 1 px short; the cap keeps it from
+    # ever overshooting (the blue jeep's 2*cx is 2077).
+    white = np.array([[3461.18, 0, 1031.3118, 0], [0, 3461.18, 771.3905, 0], [0, 0, 1, 0]])
+    assert image_size_from_proj(white) == (2063, 1543)
+    assert fw <= CAMERA_INFO_WH[0] and fh <= CAMERA_INFO_WH[1]
 
 
 def test_a_point_in_the_last_pixel_column_survives_with_camera_info_bounds():
@@ -95,7 +102,8 @@ def test_a_point_in_the_last_pixel_column_survives_with_camera_info_bounds():
     to_cam = inverse_rigid_transform(np.asarray(T1, dtype=np.float64))
     p_lidar = (np.linalg.inv(to_cam) @ np.array([x_cam, y_cam, depth, 1.0]))[:3]
 
-    assert project_to_pixels(p_lidar.reshape(1, 3))[0].shape[0] == 0, "fallback drops it"
+    if image_size_from_proj()[0] < u_target:
+        assert project_to_pixels(p_lidar.reshape(1, 3))[0].shape[0] == 0, "fallback drops it"
     kept = project_to_pixels(p_lidar.reshape(1, 3), image_wh=CAMERA_INFO_WH)[0]
     assert kept.shape[0] == 1, "the real image bounds keep it"
 

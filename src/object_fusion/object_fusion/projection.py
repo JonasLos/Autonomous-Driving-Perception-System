@@ -25,7 +25,7 @@ import math
 
 import numpy as np
 
-from perception_common.configs import PROJ, T1
+from perception_common.configs import CAMERA_FL_IMAGE_WH, LIDAR_HEIGHT_M, PROJ, T1
 from perception_common.utils import inverse_rigid_transform
 
 __all__ = ["image_size_from_proj", "project_to_pixels", "in_image"]
@@ -41,16 +41,21 @@ __all__ = ["image_size_from_proj", "project_to_pixels", "in_image"]
 #: column. Found by the ground A/B self-check: 13 of 4519 detections failed to reproduce
 #: fusion_node's published positions (by up to 0.255 m), and every one of them sat on a stamp
 #: with a box reaching past u = 2063. Callers that have camera_info must pass its size.
-CAMERA_INFO_WH = (2064, 1544)
+CAMERA_INFO_WH = tuple(CAMERA_FL_IMAGE_WH)
 
 
 def image_size_from_proj(proj=None):
-    """Image size implied by the principal point -- transform.py's FALLBACK, 1 px short.
+    """Image size implied by the principal point -- transform.py's FALLBACK.
 
-    Prefer the real camera_info size; see CAMERA_INFO_WH.
+    Capped at the real image size: on the white jeep 2*cx, 2*cy fell 1 px short (2063x1543),
+    but on the blue jeep the principal point sits right of / below centre and 2*cx, 2*cy is
+    2077x1560, which would accept pixels past the image edge. Prefer the real camera_info
+    size; see CAMERA_INFO_WH.
     """
     p = PROJ if proj is None else proj
-    return int(round(float(p[0, 2]) * 2.0)), int(round(float(p[1, 2]) * 2.0))
+    w = int(round(float(p[0, 2]) * 2.0))
+    h = int(round(float(p[1, 2]) * 2.0))
+    return min(w, CAMERA_INFO_WH[0]), min(h, CAMERA_INFO_WH[1])
 
 
 def project_to_pixels(xyz, image_wh=None, proj=None, extrinsic=None, return_index=False):
@@ -120,7 +125,7 @@ def pixel_ray(u, v, proj=None, extrinsic=None):
     return E[:3, 3].copy(), d / np.linalg.norm(d)
 
 
-def camera_ground_position(u, v, ground_xyz, *, z_guess=-2.37, radius=2.0, min_points=5,
+def camera_ground_position(u, v, ground_xyz, *, z_guess=-LIDAR_HEIGHT_M, radius=2.0, min_points=5,
                            iters=4, max_range=80.0, proj=None, extrinsic=None):
     """Where the ray through pixel (u, v) meets the LOCAL road -> ``(xyz, support)`` or None.
 
