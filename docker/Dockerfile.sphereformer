@@ -12,7 +12,11 @@ COPY ./src/sphereformer_ros/requirements-sphereformer.txt /tmp/
 # Install build dependencies and compile the extension in the venv
 # This stage is designed to fail fast if the CUDA extension porting is not viable.
 RUN source /opt/venv/bin/activate && \
-    uv pip install -r /tmp/requirements-sphereformer.txt setuptools && \
+        for i in 1 2 3 4 5; do \
+            uv pip install -r /tmp/requirements-sphereformer.txt setuptools && break; \
+            echo "Retrying builder dependency install ($i/5)"; \
+            if [ "$i" -eq 5 ]; then exit 1; fi; \
+        done && \
     cd /tmp/SparseTransformer && \
     export TORCH_CUDA_ARCH_LIST="8.6;9.0+PTX" && \
     python3 setup.py install
@@ -24,9 +28,9 @@ FROM perception-cuda-base:latest
 WORKDIR /workspace/Autonomous-Driving-Perception-System
 COPY . .
 
-# Install Python dependencies using uv for speed
-RUN source /opt/venv/bin/activate && \
-    uv pip install -r src/sphereformer_ros/requirements-sphereformer.txt
+# Reuse the builder virtualenv: it already holds requirements-sphereformer.txt and the compiled
+# sptr extension, so the runtime stage does no second dependency resolve over the network.
+COPY --from=builder /opt/venv /opt/venv
 
 # pyg-lib, deliberately here rather than in requirements-sphereformer.txt.
 #
@@ -41,9 +45,6 @@ RUN source /opt/venv/bin/activate && \
 # does not need. pyg-lib is a runtime dependency of the node, not a build dependency of sptr.
 RUN source /opt/venv/bin/activate && \
     uv pip install pyg-lib -f https://data.pyg.org/whl/torch-2.11.0+cu130.html
-
-# Copy the compiled extension from the builder stage
-COPY --from=builder /opt/venv/lib/python3.12/site-packages/sptr* /opt/venv/lib/python3.12/site-packages/
 
 # Build the ROS 2 workspace, failing on any error
 RUN apt-get update && \
