@@ -23,6 +23,9 @@
   <member_of_group>rosidl_interface_packages</member_of_group>
 
   <export>
-    <rosidl_interface_packages/>
+    <!-- Without this colcon builds the package as catkin: the binary builds, but no
+         AMENT_PREFIX_PATH hook is installed and `ros2 run points_downsampler ring_filter`
+         reports "Package not found". -->
+    <build_type>ament_cmake</build_type>
   </export>
 </package>
