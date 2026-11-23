@@ -46,6 +46,18 @@ COPY --from=builder /opt/venv /opt/venv
 RUN source /opt/venv/bin/activate && \
     uv pip install pyg-lib -f https://data.pyg.org/whl/torch-2.11.0+cu130.html
 
+# points_downsampler (ring_filter): the SphereFormer pipeline segments its downsampled cloud.
+# A C++/PCL package with its own message, so it is built with the system python, NOT the venv:
+# rosidl's generators need empy/lark, which /opt/venv does not have. It goes to its own prefix
+# (/opt/points_downsampler) so the workspace build below and the compose service's /tmp overlay
+# leave it alone.
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ros-jazzy-pcl-ros ros-jazzy-pcl-conversions libpcl-dev && \
+    . /opt/ros/jazzy/setup.bash && \
+    rosdep install --from-paths src/points_downsampler --ignore-src -r -y --rosdistro jazzy && \
+    colcon --log-base /tmp/pd-log build --packages-select points_downsampler \
+        --build-base /tmp/pd-build --install-base /opt/points_downsampler
+
 # Build the ROS 2 workspace, failing on any error
 RUN apt-get update && \
     . /opt/ros/jazzy/setup.bash && \
