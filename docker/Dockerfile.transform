@@ -18,6 +18,13 @@ RUN git clone --depth 1 --branch jazzy https://github.com/Box-Robotics/ros2_nump
     cp -r /tmp/ros2_numpy/ros2_numpy /opt/transform_venv/lib/python3.12/site-packages/ && \
     rm -rf /tmp/ros2_numpy
 
+# Builds on this host have hit IPv6 connect timeouts and Ubuntu mirror-sync size mismatches on
+# the DEP-11 (desktop app metadata) indexes, which a container never needs. Every apt call below,
+# rosdep's included, picks these up.
+RUN printf '%s\n' 'Acquire::ForceIPv4 "true";' 'Acquire::Retries "5";' \
+        'Acquire::IndexTargets::deb::DEP-11::DefaultEnabled "false";' \
+        > /etc/apt/apt.conf.d/99-adps-build
+
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ros-jazzy-tf-transformations && \
     rosdep update

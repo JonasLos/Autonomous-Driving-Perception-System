@@ -51,8 +51,15 @@ RUN source /opt/venv/bin/activate && \
 # rosidl's generators need empy/lark, which /opt/venv does not have. It goes to its own prefix
 # (/opt/points_downsampler) so the workspace build below and the compose service's /tmp overlay
 # leave it alone.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends ros-jazzy-pcl-ros ros-jazzy-pcl-conversions libpcl-dev && \
+# apt is retried and IPv4-only: builds on this host have hit IPv6 connect timeouts and Ubuntu
+# mirror-sync size mismatches, both transient. DEP-11 (desktop app metadata) is not needed.
+RUN APT_OPTS="-o Acquire::ForceIPv4=true -o Acquire::Retries=5 -o Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=false" && \
+    for i in 1 2 3 4 5; do \
+        apt-get $APT_OPTS update && break; \
+        echo "apt-get update failed, retrying ($i/5)"; sleep 20; \
+        if [ "$i" -eq 5 ]; then exit 1; fi; \
+    done && \
+    apt-get $APT_OPTS install -y --no-install-recommends ros-jazzy-pcl-ros ros-jazzy-pcl-conversions libpcl-dev && \
     . /opt/ros/jazzy/setup.bash && \
     rosdep install --from-paths src/points_downsampler --ignore-src -r -y --rosdistro jazzy && \
     colcon --log-base /tmp/pd-log build --packages-select points_downsampler \
