@@ -48,7 +48,8 @@ SURVEYED_LEVER_ARM_M = 2.915
 #: IMU -> radar, the reference point the INS twist is actually at (HANDOFF: the twist is at the
 #: IMU, not base_link). Forward 3.573 m; the lateral figure is the one the old 1-D fit could not
 #: see, because its term vanishes on straight driving.
-# TODO(blue): white-jeep survey; the blue radar is uncalibrated.
+# White-jeep survey. Blue jeep (perception_common.configs, 2026-11-30): radar (2.85, -0.10) and
+# imu_link (-0.665, +0.030) in lidar_tc -> forward 3.515, lateral -0.13.
 SURVEYED_LEVER_FORWARD_M = 3.573
 SURVEYED_LEVER_LATERAL_M = -0.809
 

@@ -119,7 +119,7 @@ class CameraLidarDetectorNode(Node):
         self._enable_camera_only = bool(
             self.declare_parameter("enable_camera_only_fallback", False).value)
         # Camera height above the road, metres. DERIVED in perception_common.configs: LiDAR
-        # height plus camera_fl's z in lidar_tc (blue jeep 2.572 - 0.840 = 1.732; white was 1.5275).
+        # height plus camera_fl's z in lidar_tc (blue jeep 2.40 - 0.840 = 1.560; white was 1.5275).
         self._camera_height = float(
             self.declare_parameter("camera_height_m", CAMERA_FL_HEIGHT_M).value)
         self._skipped_no_points = 0

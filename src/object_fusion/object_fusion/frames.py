@@ -71,12 +71,14 @@ __all__ = [
 #: ``lidar_tc -> ego`` StaticTransformBroadcaster publishes.
 EGO_YAW_IN_LIDAR_DEG = DEFAULT_EGO_YAW_DEG
 
-#: TODO(blue): RADAR_BORESIGHT_VS_TRAVEL_DEG and INS_BODY_VS_TRAVEL_DEG were fitted on white-jeep
-#: drives. Refit them on the blue jeep once its radar is calibrated (its delphi_esr_radar TF is
-#: still a copy of the white jeep's).
-#: Fitted boresight offset of ``delphi_esr_radar`` from the direction of travel, degrees.
-#: Near zero is the finding: the radar frame is the vehicle axis.
-RADAR_BORESIGHT_VS_TRAVEL_DEG = 0.041
+#: Direction of travel in the ``delphi_esr_radar`` frame, degrees. Blue jeep: -0.24 (sd 0.51,
+#: 6362 straight-driving frames; self_cal_tool estimator 4 on bluejeep_cal_2026-09-24), which
+#: with EGO_YAW_IN_LIDAR_DEG = +0.60 gives the +0.84 deg lidar_tc -> radar yaw that the
+#: radar/lidar registration also finds (perception_common.configs.RADAR_IN_LIDAR_YAW_DEG).
+#: The white jeep was +0.041.
+RADAR_BORESIGHT_VS_TRAVEL_DEG = -0.24
+
+#: TODO(blue): INS_BODY_VS_TRAVEL_DEG was fitted on white-jeep drives; refit on the blue jeep.
 
 #: Constant apparent sideslip the INS reports on straight driving, degrees. This is the INS
 #: body frame versus the direction of travel, not real sideslip.

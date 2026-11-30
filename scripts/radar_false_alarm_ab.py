@@ -49,7 +49,7 @@ MIN_OBS = 8                 # track_store.may_confirm, radar-only branch
 MIN_MOVING = 0.8
 GAP_S = 0.5
 OBJECT_Z = -1.5             # object mid-height in lidar_tc (LiDAR 2.37 m above the road)
-# TODO(blue): blue LiDAR is 2.572 m up (perception_common.configs) -> about -1.7.
+# TODO(blue): blue LiDAR is 2.40 m up (perception_common.configs) -> about -1.53.
 
 
 def load_radar(bag):

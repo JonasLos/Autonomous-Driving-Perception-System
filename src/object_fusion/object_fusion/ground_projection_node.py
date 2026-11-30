@@ -70,7 +70,7 @@ class GroundProjectionNode(Node):
         self._out = cfg["topics"]["measurements"]["projection_ground_flagged"]
 
         backend = str(self.declare_parameter("ground_backend", "auto").value)
-        # Default from perception_common.configs.LIDAR_HEIGHT_M (blue jeep 2.572 m). The note
+        # Default from perception_common.configs.LIDAR_HEIGHT_M (blue jeep 2.40 m). The note
         # below is the white jeep's history: its LiDAR sat 2.37 m above the road. Two
         # independent measurements agreed there and both disagreed with the
         # 2.46 this shipped with: jeep_selfcal_loc's calib/measured_calibration.yaml has

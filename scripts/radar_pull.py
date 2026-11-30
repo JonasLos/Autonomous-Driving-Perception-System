@@ -28,7 +28,8 @@ RAD = "/perception/measurements/radar_markers"
 # `--log-time` reproduces the numbers recorded before 2026-09-23.
 USE_LOG_TIME = False
 
-# TODO(blue): white-jeep yaws (blue: ego -0.60 for a point; radar TF still a white copy).
+# White-jeep values. Blue jeep (perception_common.configs, 2026-11-30): EGO_YAW_DEG -0.60,
+# R_SL_YAW_DEG -0.84, T_SL (-2.848, +0.142).
 EGO_YAW_DEG = 5.35                      # lidar_tc -> ego, for a POINT
 R_SL_YAW_DEG = 5.443                    # lidar_tc -> delphi_esr_radar, from the node's own log
 T_SL = np.array([-2.964, 0.371])

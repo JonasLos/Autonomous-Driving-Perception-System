@@ -52,7 +52,7 @@ class ClusterParams:
     #: exceeds its nearest point's own gap by ~0.24 m instead of ~0.12 m, about one voxel.
     max_range: float = 120.0
     #: Height band in lidar_tc: 0.15 m to 3.3 m above ground (sensor LIDAR_HEIGHT_M above the road;
-    #: blue jeep 2.572 -> -2.422 / 0.728, white jeep was 2.37 -> -2.22 / 0.93).
+    #: blue jeep 2.40 -> -2.25 / 0.90, white jeep was 2.37 -> -2.22 / 0.93).
     z_min: float = 0.15 - LIDAR_HEIGHT_M
     z_max: float = 3.3 - LIDAR_HEIGHT_M
     #: The ego vehicle's own footprint in lidar_tc, to exclude self-returns.

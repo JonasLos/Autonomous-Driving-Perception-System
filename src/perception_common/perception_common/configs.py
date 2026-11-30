@@ -44,17 +44,50 @@ T1 = np.array(
 # Mounting geometry not covered by the MSA calibration (vehicle_platform publishes
 # lidar_tc -> base_link as identity).
 #
-# Height of lidar_tc above the road, in metres. Measured 2026-11-23 by a RANSAC ground-plane fit
-# over 79 scans of rosbag2_2026_05_28-14_56_29 (vehicle stationary): median 2.572,
-# IQR 2.567-2.576. The white jeep was 2.37.
-# The same fit puts the ground at +3.0 deg pitch / -0.8 deg roll in lidar_tc, i.e. the lidar
-# is mounted pitched about 3 deg, and that is not corrected anywhere yet.
-LIDAR_HEIGHT_M = 2.572
+# lidar_tc mount relative to the road and the direction of travel. All four come from the blue
+# jeep calibration drive bluejeep_cal_2026-09-24_16-07-25 (514 s, 4.26 km, RTK-fixed), measured
+# by ~/cal_testing/self_cal_tool (docs/FINDINGS_bluejeep_2026-09-24.md) -- the same run the
+# vehicle_platform extrinsics.yaml notes cite for +0.60 deg.
+#
+# Height of lidar_tc above the road, in metres: estimator 1 (ground plane), calm sweeps
+# 2.396-2.399, all sweeps 2.416. The white jeep was 2.37. (A fit on the parked
+# rosbag2_2026_05_28 apron gives 2.572 m with +3.0 deg pitch: that spot's ground, not the mount.)
+LIDAR_HEIGHT_M = 2.40
+
+# Mount roll/pitch of lidar_tc against a level road, degrees (estimator 1, separated from road
+# camber +0.37 / grade -0.05 deg on an out-and-back leg 6 m apart). Small; documented here, not
+# applied by any node yet.
+LIDAR_MOUNT_ROLL_DEG = -0.97
+LIDAR_MOUNT_PITCH_DEG = 0.20
 
 # Yaw of the vehicle's direction of travel inside lidar_tc, in degrees: the lidar_tc -> ego
-# rotation. From the vehicle_platform extrinsics.yaml notes (2026-09-24 drive, self_cal_tool
-# estimator 2): +0.60 deg. The white jeep was -5.35.
+# rotation (estimator 2, --voxel 0.1, se 0.005; flat across heading and speed). The white jeep
+# was -5.35.
 EGO_YAW_IN_LIDAR_DEG = 0.60
 
 # camera_fl height above the road, derived from the two values above.
-CAMERA_FL_HEIGHT_M = LIDAR_HEIGHT_M + float(T1[2, 3])  # 2.572 - 0.840 = 1.732
+CAMERA_FL_HEIGHT_M = LIDAR_HEIGHT_M + float(T1[2, 3])  # 2.40 - 0.840 = 1.560
+
+# delphi_esr_radar pose in lidar_tc, MEASURED 2026-11-30 on bluejeep_cal_2026-09-24_16-07-25 by
+# scripts/radar_extrinsic_fit.py: static (Doppler-consistent) ESR tracks registered against
+# above-ground lidar_tc returns, ICP-style, 32k tracks over 2182 sweep pairs.
+#   x, y, yaw  stationary frames (no motion model): 2.85, -0.07, +0.80 deg; moving frames at the
+#              best time offset: 2.71-2.96, -0.19, +0.86-0.88 deg. Azimuth-flipped fit is clearly
+#              worse (inliers 0.17 vs 0.39), so the driver's left-positive azimuth holds.
+#   yaw        independently +0.84 deg = travel in lidar_tc (+0.60) - travel in the radar frame
+#              (-0.24, self_cal_tool estimator 4, radar Doppler only).
+#   z          NOT observable (the ESR reports no elevation); -1.974 is the white jeep's survey,
+#              which puts the radar 0.43 m above the road here.
+# Runtime consumers read the pose from /tf_static (vehicle_platform extrinsics.yaml), not from
+# here: as of 2026-11-30 that file still carries the white jeep's [2.915, -0.65, -1.974, yaw
+# -5.443 deg], ~6.3 deg off. This is the value to put there:
+#   delphi_esr_radar: [2.85, -0.10, -1.974, 0.0, 0.0, 0.007330, 0.999973]
+RADAR_IN_LIDAR_XY_M = (2.85, -0.10)
+RADAR_IN_LIDAR_YAW_DEG = 0.84
+RADAR_IN_LIDAR_Z_M = -1.974  # unmeasured, white jeep value
+
+# ESR track stamps lag the measurement: on moving frames the radar/lidar match is best with the
+# radar data ~0.10-0.12 s older than its stamp (relative to the lidar forward sector, which is
+# scanned 0.02 s before the sweep stamp). For radar_fusion_node that is radar_stamp_offset
+# ~ -0.08 s. Recorded, NOT applied: the node default stays 0.0 until a replay A/B shows it helps.
+RADAR_STAMP_LAG_S = 0.10

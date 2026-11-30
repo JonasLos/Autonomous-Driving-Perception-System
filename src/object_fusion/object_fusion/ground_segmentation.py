@@ -64,7 +64,7 @@ def segment_ground_fallback(xyz, *, n_rings=12, n_sectors=36, max_range=120.0,
     than global because these roads fall ~1.4 cm per metre, so a single flat threshold across
     the sweep misclassifies the far field on any real camber or grade.
 
-    ``sensor_height`` defaults to perception_common.configs.LIDAR_HEIGHT_M (blue jeep 2.572 m).
+    ``sensor_height`` defaults to perception_common.configs.LIDAR_HEIGHT_M (blue jeep 2.40 m).
     White-jeep history: the LiDAR sat 2.37 m above the road
     (jeep_selfcal_loc measured 2.366 +- 0.005; a direct median of near-field ground returns gives
     2.394; this module shipped with 2.46, which was wrong). Points far above the expected road
@@ -213,7 +213,7 @@ def attitude_at(samples, t, max_gap):
 #: as road tilt in the sensor; the constant row is the static LiDAR mount tilt (~0.8 deg); the
 #: small cross terms are the 5.35 deg yaw between lidar_tc and the vehicle axis.
 #: TODO(blue): fitted on the WHITE jeep (its mount tilt and -5.35 deg yaw). The blue jeep's lidar
-#: sits pitched ~3 deg (perception_common.configs) -- refit with scripts/lean_ab.py on blue bags.
+#: mount is roll -0.97 / pitch +0.20 deg (perception_common.configs) -- refit with scripts/lean_ab.py on blue bags.
 ODOM_TILT_COEF = ((-0.00107, -0.01451),      # per degree of roll
                   (+0.00884, -0.00048),      # per degree of pitch
                   (-0.00919, -0.01419))      # constant
