@@ -28,7 +28,8 @@ Two layers fix this. They are independent and can be used together.
 ## Layer 1, downstream: `road_boundary_node`
 
 On the vehicle branch `radar_integration_and_fusion` (commit `695a874`), **off by default**;
-the tracker fix below is only on `upstream_boundary_fixes` (`caddd21`). Code:
+the tracker fix below came from `upstream_boundary_fixes` (`caddd21`) and is on the vehicle branch
+since `2a375ee` (2026-10-28). Code:
 `object_fusion/road_boundary.py` (rclpy-free, unit-tested), with `road_boundary_node.py` as the
 ROS wrapper.
 
@@ -128,9 +129,10 @@ frames (in-lane vehicles count for both sides). Script: `scripts/road_boundary_p
 
 ## Limits and open points
 
-- **Not shown while moving.** Both road bags are stationary. On Route2 only 51–87 frames had a
-  fused vehicle near an edge, too few to judge. Record a drive in traffic with
-  `scripts/record_rosbag.sh boundary_eval`, run from the worktree.
+- **Not shown while moving.** The obstacle numbers come from stationary bags. On Route2 only
+  51–87 frames had a fused vehicle near an edge, too few to judge, and the moving 2026-10-20
+  recordings had no traffic near the edge. Record a drive in traffic with
+  `scripts/record_rosbag.sh boundary_eval` (run from the worktree), or raw data to replay.
 - **The obstacle prompt costs SAM3 rate.** Before batching it took Route2 from 2.3 to 1.4 Hz;
   batching recovered most of it (4 terms: ~4.5 Hz under the full stack). `"car"` or `""` is
   cheaper; decision open.

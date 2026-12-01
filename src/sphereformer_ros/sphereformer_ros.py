@@ -8,6 +8,8 @@ import time
 from ament_index_python.packages import get_package_share_directory
 import numpy as np
 import rclpy
+from rclpy.callback_groups import MutuallyExclusiveCallbackGroup
+from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 import spconv.pytorch as spconv
 import torch
@@ -194,7 +196,12 @@ class SphereformerLidarSegmentation(Node):
         self.accumulator = SweepAccumulator(accumulate, self.ego_yaw_deg)
         self._odom_topic = odom_topic
         self._sweeps_without_odom = 0
-        self.create_subscription(Odometry, odom_topic, self._on_odom, 50)
+        # Odometry runs in its own callback group, on its own executor thread (see main). On the
+        # single-threaded executor each ~130 ms sweep callback let ONE queued odometry message
+        # through per cycle -- measured live 2026-10-27: ~8 of 100 msg/s -- so the twist history
+        # fell behind the sweep stamps and accumulation kept dropping to one sweep.
+        self.create_subscription(Odometry, odom_topic, self._on_odom, 50,
+                                 callback_group=MutuallyExclusiveCallbackGroup())
         self.get_logger().info(
             f"boundary_mode={self.boundary_mode} ego_crop_radius={self.ego_crop_radius} "
             f"accumulate_sweeps={accumulate} require_edge_evidence={self.require_edge_evidence} "
@@ -679,8 +686,11 @@ class SphereformerLidarSegmentation(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = SphereformerLidarSegmentation(CONFIG_PATH, CHECKPOINT_PATH)
+    # Two threads: the sweep callbacks (default group, one at a time) and odometry (own group).
+    executor = MultiThreadedExecutor(num_threads=2)
+    executor.add_node(node)
     try:
-        rclpy.spin(node)
+        executor.spin()
     except KeyboardInterrupt:
         pass
     finally:

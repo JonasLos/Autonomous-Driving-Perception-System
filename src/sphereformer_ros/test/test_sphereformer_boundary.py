@@ -126,3 +126,26 @@ def test_pack_cloud_round_trips_with_a_uint8_label():
     a = np.frombuffer(data, np.uint8).reshape(5, step)
     assert np.array_equal(a[:, offs["label"]], label)
     assert np.allclose(a[:, offs["y"]:offs["y"] + 4].copy().view(np.float32).ravel(), xyz[:, 1])
+
+
+def test_twist_integrator_tolerates_a_concurrent_writer():
+    import threading
+    tw = TwistIntegrator(duration=0.5)
+    stop = threading.Event()
+
+    def feed():
+        k = 0
+        while not stop.is_set():
+            tw.add(0.001 * k, 10.0, 0.0, 0.0)
+            k += 1
+
+    th = threading.Thread(target=feed)
+    th.start()
+    try:
+        for _ in range(2000):                      # deque mutated during iteration without the lock
+            t = tw._t[-1] if tw._t else 0.0
+            tw.motion(max(0.0, t - 0.3), t)
+            tw.covers(t)
+    finally:
+        stop.set()
+        th.join()
