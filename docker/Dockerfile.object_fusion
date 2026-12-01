@@ -17,6 +17,13 @@ WORKDIR /workspace/Autonomous-Driving-Perception-System
 RUN pip install --no-deps --break-system-packages pypatchworkpp==1.4.1 && \
     python3 -c "import numpy, pypatchworkpp; print('pypatchworkpp OK, numpy', numpy.__version__)"
 
+# OpenCV for road_boundary_node (import cv2). perception-transform used to carry it by accident;
+# an image rebuilt from the current Dockerfiles does not, and road_boundary then dies at import.
+# Ubuntu's build matches the image's numpy 1.26.
+RUN apt-get update && apt-get install -y --no-install-recommends python3-opencv && \
+    rm -rf /var/lib/apt/lists/* && \
+    python3 -c "import cv2, numpy; print('cv2', cv2.__version__, 'numpy', numpy.__version__)"
+
 COPY src/custom_msgs/fusion_msgs src/custom_msgs/fusion_msgs
 COPY src/object_fusion src/object_fusion
 

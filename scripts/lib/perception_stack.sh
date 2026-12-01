@@ -93,7 +93,8 @@ ps_wait_sam3() {  # $1 = UTC start time of the bring-up
 
 # SphereFormer creates its point-cloud subscription only after the model is loaded and on the
 # GPU, so that subscription is its ready signal (it logs no line of its own). Its input is
-# /lidar_tc/velodyne_points on this stack (ring filter off) or /filtered_points with it on.
+# /lidar_tc/velodyne_points (ring filter off), /filtered_points, or, on the blue jeep, where
+# ring_filter runs in the SphereFormer container, /lidar_tc/velodyne_points/downsampled.
 ps_wait_sphereformer() {
   ps_ros
   echo -n "waiting for SphereFormer (model load)"
@@ -101,7 +102,7 @@ ps_wait_sphereformer() {
   while (( SECONDS - t0 < 240 )); do
     if timeout 5 ros2 node info /sphereformer_lidar_segmentation 2>/dev/null \
          | sed -n '/Subscribers:/,/Publishers:/p' \
-         | grep -qE "(velodyne_points|filtered_points): sensor_msgs/msg/PointCloud2"; then
+         | grep -qE "(velodyne_points|filtered_points|velodyne_points/downsampled): sensor_msgs/msg/PointCloud2"; then
       echo " -- ready after $(( SECONDS - t0 )) s"; return 0
     fi
     echo -n "."; sleep 3
