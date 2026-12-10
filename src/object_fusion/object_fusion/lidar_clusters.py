@@ -55,9 +55,15 @@ class ClusterParams:
     #: blue jeep 2.40 -> -2.25 / 0.90, white jeep was 2.37 -> -2.22 / 0.93).
     z_min: float = 0.15 - LIDAR_HEIGHT_M
     z_max: float = 3.3 - LIDAR_HEIGHT_M
-    #: The ego vehicle's own footprint in lidar_tc, to exclude self-returns.
-    #: TODO(blue): measured on the white jeep; check against the blue jeep's body.
-    ego_box: tuple = (-3.5, 1.5, -1.2, 1.2)        # x_min, x_max, y_min, y_max
+    #: The ego vehicle's own footprint, to exclude self-returns: x_min, x_max, y_min, y_max along the vehicle's axes
+    #: (lidar_tc rotated by ``lateral_rot_rad``). Front and width from the Jeep's URDF (dbw_fca jeep_18: front bumper 3.86 m
+    #: ahead of the rear axle, 2.12 m wide at the mirrors) with the rear axle at x -0.453 (jeep_selfcal_loc); the same body
+    #: as the planner's VEHICLE_BOX. The rear stays generous (the bumper is at -1.51).
+    #: Until 2026-12-08 it ended at x 1.5: the front of the hood was a cluster in every frame, and in 115641 / 115709 it
+    #: kept an old cone track alive inside the car for over a minute, so the planner could not start.
+    #: Blue jeep (2026-12-08 bags): the hood cluster sits at the same x 2.66 m in lidar_tc as on the white jeep, centred at
+    #: y ~0 and ~1.5 m wide, so the same box applies (the radar, on the bumper, is at x 2.85 here vs 2.915 on the white jeep).
+    ego_box: tuple = (-3.5, 3.41, -1.06, 1.06)
     voxel: float = 0.2
     #: Neighbour gap: gap_base + gap_per_m * range. Ring spacing grows ~linearly with range.
     gap_base: float = 0.45
@@ -194,7 +200,9 @@ def cluster_nonground(xyz, params: ClusterParams = ClusterParams()):
         return []
     r = np.hypot(xyz[:, 0], xyz[:, 1])
     x0, x1, y0, y1 = params.ego_box
-    ego = (xyz[:, 0] > x0) & (xyz[:, 0] < x1) & (xyz[:, 1] > y0) & (xyz[:, 1] < y1)
+    c, s = np.cos(params.lateral_rot_rad), np.sin(params.lateral_rot_rad)
+    ex, ey = c * xyz[:, 0] - s * xyz[:, 1], s * xyz[:, 0] + c * xyz[:, 1]
+    ego = (ex > x0) & (ex < x1) & (ey > y0) & (ey < y1)
     keep = ((r >= params.min_range) & (r <= params.max_range) & ~ego
             & (xyz[:, 2] >= params.z_min) & (xyz[:, 2] <= params.z_max))
     if params.max_lateral > 0.0:

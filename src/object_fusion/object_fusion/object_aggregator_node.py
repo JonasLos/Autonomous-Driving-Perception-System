@@ -59,8 +59,8 @@ from object_fusion.cluster_velocity import (
 )
 from object_fusion.detection_geometry import ExtentFilter
 from object_fusion.track_store import (
-    SENSOR_CAMERA, SENSOR_LIDAR, SENSOR_RADAR, Track, TrackStore, camera_expected,
-    radar_expected,
+    SENSOR_CAMERA, SENSOR_LIDAR, SENSOR_RADAR, SPARSE_COAST_S, SPARSE_MISS_LOGODDS, Track, TrackStore,
+    camera_expected, radar_expected,
 )
 
 NAN = float("nan")
@@ -219,7 +219,17 @@ class ObjectAggregatorNode(Node):
         self._odom_frame = OdomFrame()
         self._cluster_velocity_updates = 0
         self._queue = MeasurementQueue(lag=self._lag)
-        self._store = TrackStore(enable_radar_only_birth=self._enable_radar_only_birth)
+        # Classes YOLO sees but the LiDAR often misses (cones): a camera miss costs less and the
+        # camera-only coast is longer (track_store.SPARSE_MISS_LOGODDS), and a detection claims such a
+        # track only within sparse_assoc_max_dist -- cones stand ~6 m apart, so at assoc_max_dist the
+        # next cone's detection took over a coasting track and carried it along. "none" = off.
+        text = str(self.declare_parameter("sparse_classes", "cone").value)
+        self._sparse_classes = frozenset() if text.strip() == "none" else parse_classes(text)
+        self._sparse_miss = float(
+            self.declare_parameter("sparse_miss_logodds", SPARSE_MISS_LOGODDS).value)
+        self._sparse_coast = float(self.declare_parameter("sparse_coast_s", SPARSE_COAST_S).value)
+        self._sparse_assoc = float(self.declare_parameter("sparse_assoc_max_dist", 3.0).value)
+        self._store = self._new_store()
         self._tf_buffer = tf2_ros.Buffer()
         self._tf_listener = tf2_ros.TransformListener(self._tf_buffer, self)
         self._tf_cache = {}
@@ -260,6 +270,12 @@ class ObjectAggregatorNode(Node):
 
 
     # ------------------------------------------------------------------ housekeeping
+    def _new_store(self):
+        return TrackStore(enable_radar_only_birth=self._enable_radar_only_birth,
+                          sparse_classes=self._sparse_classes,
+                          sparse_miss_logodds=self._sparse_miss,
+                          sparse_coast_s=self._sparse_coast)
+
     def _now(self):
         return self.get_clock().now().nanoseconds * 1e-9
 
@@ -416,7 +432,7 @@ class ObjectAggregatorNode(Node):
             self.get_logger().warning(
                 f"time jumped back {-dt:.1f} s ({self._last_t:.3f} -> {t:.3f}): bag rewind. "
                 f"Dropping {len(self._store.tracks)} tracks and the odometry buffer.")
-            self._store = TrackStore(enable_radar_only_birth=self._enable_radar_only_birth)
+            self._store = self._new_store()
             self._twist = TwistBuffer(duration=8.0)
             self._odom_frame.reset()
             self._last_t = t
@@ -561,7 +577,11 @@ class ObjectAggregatorNode(Node):
             P = np.array([[d.pose.position.x, d.pose.position.y] for d in dets])
             T = np.array([tr.x[:2] for tr in tracks])
             cost = np.linalg.norm(T[:, None, :] - P[None, :, :], axis=2)
-            pairs = solve_assignment(cost, cost <= self._assoc_max_dist)
+            reach = np.full(cost.shape, self._assoc_max_dist)
+            if self._sparse_classes:
+                sparse = np.array([self._store.is_sparse(tr) for tr in tracks])
+                reach[sparse] = min(self._sparse_assoc, self._assoc_max_dist)
+            pairs = solve_assignment(cost, cost <= reach)
             # The visual tracker has already solved association in the image with appearance
             # evidence the filter does not have. Its id wins, inside an outer sanity bound
             # that stops a RECYCLED id from teleporting a track across the scene.

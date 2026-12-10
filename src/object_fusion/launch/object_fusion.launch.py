@@ -25,6 +25,7 @@ _FLOAT = {"ego_yaw_correction_deg", "ego_z_offset", "measurement_lag", "sigma_lo
           "sensor_height", "camera_height_m", "assoc_max_dist", "merge_max_dist",
           "sticky_sanity_dist", "turn_velocity_k", "cluster_max_lateral", "cluster_max_range",
           "radar_rate_lag_s", "cluster_velocity_window", "cluster_velocity_sigma",
+          "sparse_miss_logodds", "sparse_coast_s", "sparse_assoc_max_dist",
           "ground_max_range",
           "ground_rejection_min_range", "ground_margin",
           "depth_gate_min_m", "depth_gate_range_frac", "class_vote_window_s",
@@ -131,6 +132,14 @@ _ARGS = {
     "cluster_velocity_sigma": "0.3",
     "cluster_velocity_classes": "person",
     "sticky_sanity_dist": "20.0",
+    # 2026-12-08, cones. untracked_classes: boxes of these classes that ByteTrack dropped (small boxes,
+    # yaw rate > 2 deg/s) are measured from /yolo/detections. sparse_classes: a missing camera+LiDAR
+    # measurement costs less existence, the coast is longer, the association reach shorter. "none" = off.
+    "untracked_classes": "cone,person",
+    "sparse_classes": "cone",
+    "sparse_miss_logodds": "-0.25",
+    "sparse_coast_s": "1.0",
+    "sparse_assoc_max_dist": "3.0",
     # Obstacle-robust road boundaries on /road_boundary/{sphereformer,sam3}/{left,right}. OFF by
     # default: nothing consumes them until a consumer remaps onto them, and the raw topics are
     # untouched either way. The four steps are separately switchable (also at runtime).
@@ -189,7 +198,7 @@ def generate_launch_description():
                                 "ground_rejection_min_range", "ground_margin",
                                 "segmentation_empty_fallback", "enable_depth_gate",
                                 "depth_gate_min_m", "depth_gate_range_frac",
-                                "enable_class_vote", "class_vote_window_s")),
+                                "enable_class_vote", "class_vote_window_s", "untracked_classes")),
         Node(package="object_fusion", executable="radar_detector",
              name="radar_detector", output="screen",
              parameters=_params("use_sim_time", "min_range", "max_range", "min_amplitude",
@@ -205,7 +214,8 @@ def generate_launch_description():
                                 "radar_rate_lag_s", "radar_rate_lag_accel",
                                 "cluster_velocity_enable",
                                 "cluster_velocity_window", "cluster_velocity_sigma",
-                                "cluster_velocity_classes")),
+                                "cluster_velocity_classes", "sparse_classes",
+                                "sparse_miss_logodds", "sparse_coast_s", "sparse_assoc_max_dist")),
         Node(package="object_fusion", executable="road_boundary",
              name="road_boundary", output="screen",
              condition=IfCondition(LaunchConfiguration("enable_road_boundary")),

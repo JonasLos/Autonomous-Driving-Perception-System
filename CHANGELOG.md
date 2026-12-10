@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-08
+
+### Added (ON by default; image rebuilt the same day, not yet driven)
+- **Cones stay visible while the car steers** (`untracked_classes`, default `cone,person`; `UNTRACKED_CLASSES=none` = before).
+  ByteTrack loses boxes ~25 px wide as soon as the car yaws faster than ~2 deg/s, so `/yolo/tracking` went from 5.9 to 0.7
+  cones per frame in every swerve of the 12-08 cone runs. `camera_lidar_detector` now also measures the `/yolo/detections`
+  boxes ByteTrack left out, without a tracker id. Vehicles are not included (no class vote without an id). See `untracked.py`.
+- **A cone the LiDAR misses for a frame keeps its track** (`sparse_classes`, default `cone`; `SPARSE_CLASSES=none` = before).
+  Camera miss -0.25 instead of -0.8, camera coast 1.0 s instead of 0.5 s, association reach 3 m instead of 6 m (the next cone
+  took over a coasting track). Replay of the four runs, first cone confirmed at: 52/61/29/39 m -> 52/61/64/52 m; no new
+  confirmed track in the lane other than the real cones; 190 -> 225 confirmed cone tracks in all.
+- **The front of the hood is no longer a LiDAR cluster** (`ClusterParams.ego_box`: the Jeep's URDF
+  footprint along the vehicle's axes, front bumper at 3.41 m; it ended at 1.5). It was one in every
+  frame, and in 115641 / 115709 it kept an old cone track alive 2 m ahead of the planner's reference point, inside the car, so
+  the planner could not start until perception was restarted.
+- `scripts/cone_tracks_ab.py`: replays recorded measurements through the real aggregator, offline.
+
 ## 2026-11-13
 
 ### Added (acts only when `radar_rate_lag_s` > 0, still 0 by default; not yet driven)

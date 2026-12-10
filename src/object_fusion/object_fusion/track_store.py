@@ -79,6 +79,16 @@ P_DELETE = 0.2
 #: "radar" and "both" were not swept separately beyond the 1.5/2.0 s arms.
 MAX_COAST_S = {"both": 1.0, "camera": 0.5, "radar": 0.3}
 
+#: Classes whose camera+LiDAR measurement is often missing while YOLO sees the object (2026-12-08). A traffic cone
+#: gets 1-2 LiDAR returns beyond ~25 m, so the detector has no range for about 60% of its boxes: on
+#: lmp_marked_lane_lock_20261208_112502 YOLO had the cone in 39 of 41 frames between 70 and 30 m and 16 of them were
+#: measured. Charged -0.8 per missing frame (and for the birth frame), ten tracks in a row were deleted after one or two
+#: misses; the cone was confirmed at 28 m, at 10 m/s, and the driver took over. Such a miss is worth
+#: log(0.6 / ~0.8) = about -0.25. The camera-only coast budget of these classes is SPARSE_COAST_S; the sweep above
+#: (all classes) found 1.0 s within noise of 0.5 s.
+SPARSE_MISS_LOGODDS = -0.25
+SPARSE_COAST_S = 1.0
+
 #: A diverged track must die, not linger with a confident-looking pose. INVENTED.
 MAX_POSITION_TRACE = 400.0
 
@@ -327,7 +337,9 @@ class TrackStore:
     def __init__(self, *, confirm_logodds=CONFIRM_LOGODDS,
                  radar_only_confirm_logodds=RADAR_ONLY_CONFIRM_LOGODDS,
                  p_delete=P_DELETE, radar_only_min_speed=RADAR_ONLY_MIN_SPEED,
-                 enable_radar_only_birth=False, camera_late_confirm=True):
+                 enable_radar_only_birth=False, camera_late_confirm=True,
+                 sparse_classes=(), sparse_miss_logodds=SPARSE_MISS_LOGODDS,
+                 sparse_coast_s=SPARSE_COAST_S):
         self.tracks: list[Track] = []
         self.confirm_logodds = float(confirm_logodds)
         self.radar_only_confirm_logodds = float(radar_only_confirm_logodds)
@@ -338,9 +350,16 @@ class TrackStore:
         #: A camera track outside the 3-in-5 window confirms on hits + existence (see may_confirm).
         #: False restores the window alone.
         self.camera_late_confirm = bool(camera_late_confirm)
+        #: Classes with a cheaper camera miss and a longer camera coast (SPARSE_MISS_LOGODDS). Empty = off.
+        self.sparse_classes = frozenset(sparse_classes)
+        self.sparse_miss_logodds = float(sparse_miss_logodds)
+        self.sparse_coast_s = float(sparse_coast_s)
         self.shadow = {"radar_only_candidates": 0, "radar_only_born": 0,
                        "merged": 0, "deleted_left_volume": 0, "deleted_existence": 0,
                        "deleted_diverged": 0, "confirmed": 0}
+
+    def is_sparse(self, tr: Track) -> bool:
+        return bool(self.sparse_classes) and tr.class_name() in self.sparse_classes
 
     # -- evidence --------------------------------------------------------------
     def update_existence(self, tr: Track, sensor: str, hit: bool, expected: bool, dt: float):
@@ -354,8 +373,11 @@ class TrackStore:
         if hit:
             tr.logodds += LOGODDS_HIT.get(sensor, 0.0)
         elif expected:
-            tr.logodds += LOGODDS_MISS.get(sensor.split("_")[0] if sensor.startswith("radar")
-                                           else sensor, 0.0)
+            if sensor == "camera_lidar" and self.is_sparse(tr):
+                tr.logodds += self.sparse_miss_logodds
+            else:
+                tr.logodds += LOGODDS_MISS.get(sensor.split("_")[0] if sensor.startswith("radar")
+                                               else sensor, 0.0)
         tr.logodds = float(np.clip(tr.logodds, LOGODDS_MIN, LOGODDS_MAX))
         return tr.existence
 
@@ -401,6 +423,8 @@ class TrackStore:
         has_rad = bool(tr.sensors_ever & SENSOR_RADAR)
         if has_cam and has_rad:
             return MAX_COAST_S["both"]
+        if has_cam and self.is_sparse(tr):
+            return max(MAX_COAST_S["camera"], self.sparse_coast_s)
         return MAX_COAST_S["camera"] if has_cam else MAX_COAST_S["radar"]
 
     def prune(self, now, in_volume=None):

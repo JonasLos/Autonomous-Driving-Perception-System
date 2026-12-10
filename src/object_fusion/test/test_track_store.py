@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from object_fusion.track_store import (
-    CONFIRMED, RADAR_ONLY_MIN_SPEED, SENSOR_CAMERA, SENSOR_LIDAR, SENSOR_RADAR, TENTATIVE,
+    CONFIRMED, LOGODDS_MISS, MAX_COAST_S, RADAR_ONLY_MIN_SPEED, SENSOR_CAMERA, SENSOR_LIDAR, SENSOR_RADAR, TENTATIVE,
     Track, TrackStore, camera_expected, radar_expected, should_merge,
 )
 
@@ -384,3 +384,37 @@ def test_clusters_cannot_hold_a_track_the_camera_is_charged_for():
     assert camera_expected(np.array([8.0, -4.5]))      # in the crop, though out of the image
     assert life_s(charge_camera=True) < 2.0
     assert life_s(charge_camera=False) >= 10.0
+
+
+# ---- sparse classes (cones the LiDAR often misses), 2026-12-08 ----
+def _camera_track(name, t=0.0):
+    tr = Track(np.zeros(4), np.eye(4), t, SENSOR_CAMERA)
+    tr.vote_class(name)
+    return tr
+
+
+def test_sparse_class_survives_missing_measurements_and_others_do_not():
+    store = TrackStore(sparse_classes=["cone"])
+    cone, car = store.add(_camera_track("cone")), store.add(_camera_track("car"))
+    for k in range(3):                      # the birth frame and two frames without a measurement
+        for tr in (cone, car):
+            store.update_existence(tr, "camera_lidar", False, True, 0.1)
+        store.prune(0.1 * k)
+    assert store.tracks == [cone]
+
+
+def test_sparse_class_is_still_dropped_after_its_coast():
+    store = TrackStore(sparse_classes=["cone"])
+    store.add(_camera_track("cone"))
+    store.prune(0.9)
+    assert store.tracks
+    store.prune(1.1)
+    assert not store.tracks
+
+
+def test_no_sparse_classes_is_the_old_rule():
+    store = TrackStore()
+    cone = store.add(_camera_track("cone"))
+    assert store.coast_budget(cone) == MAX_COAST_S["camera"]
+    store.update_existence(cone, "camera_lidar", False, True, 0.0)
+    assert cone.logodds == pytest.approx(LOGODDS_MISS["camera_lidar"])
