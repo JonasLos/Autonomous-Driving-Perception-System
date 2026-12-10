@@ -64,6 +64,17 @@ def test_the_vehicle_own_body_is_excluded():
     assert cluster_nonground(box(0.0, 0.0, 2.0, 1.5, n=200)) == []
 
 
+def test_the_hood_is_excluded_and_a_cone_at_the_bumper_is_not():
+    """2026-12-08: the hood was a cluster in every frame and kept a cone track alive inside the car."""
+    from object_fusion.frames import ego_tf_yaw_rad
+    params = ClusterParams(lateral_rot_rad=-ego_tf_yaw_rad(None))          # as the node sets it
+    hood = box(2.66, -0.31, 0.31, 1.73, z0=-0.9, z1=-0.6, yaw=ego_tf_yaw_rad(None))
+    assert cluster_nonground(hood, params) == []
+    assert len(cluster_nonground(hood, dataclasses.replace(params, ego_box=(-3.5, 1.5, -1.2, 1.2)))) == 1    # before
+    assert len(cluster_nonground(box(3.65, -0.34, 0.3, 0.3), params)) == 1                 # 0.1 m before the bumper
+    assert len(cluster_nonground(box(2.6, 1.3, 0.3, 0.3), params)) == 1                    # beside the front wheel
+
+
 def test_it_sees_all_the_way_round():
     """The point of the path: an object BEHIND the car is found as readily as one ahead."""
     cl = cluster_nonground(np.vstack([box(-20, 0, 4.5, 1.8), box(0, 12, 4.5, 1.8, yaw=np.pi / 2)]))

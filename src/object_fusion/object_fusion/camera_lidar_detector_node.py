@@ -42,6 +42,7 @@ from object_fusion.class_vote import ClassVote
 from object_fusion.measurement_gate import DepthJumpGate
 from object_fusion.projection import camera_ground_position
 from object_fusion.tracker import sigma_along, sigma_cross
+from object_fusion.untracked import UntrackedDetections
 
 #: Minimum fitted WIDTH for a rectangle fit to be believed, in metres.
 #:
@@ -166,6 +167,14 @@ class CameraLidarDetectorNode(Node):
         self._pub = self.create_publisher(Detection3DArray, self._out_topic, 10)
         self._markers = self.create_publisher(MarkerArray, self._out_topic + "_markers", 10)
         self._n_boxes = self._n_seg_used = self._n_seg_fallback = 0
+        # Boxes YOLO saw and ByteTrack dropped (small ones, whenever the car yaws): measured too, without a
+        # tracker id, so no depth gate or class vote. See untracked.py. "none" = /yolo/tracking only.
+        text = str(self.declare_parameter("untracked_classes", "cone,person").value)
+        self._untracked = UntrackedDetections(
+            () if text.strip() == "none" else [c.strip() for c in text.split(",") if c.strip()])
+        if self._untracked.classes:
+            self.create_subscription(DetectionArray, "/yolo/detections", lambda m: self._untracked.add(
+                (m.header.stamp.sec, m.header.stamp.nanosec), m.detections), 10)
         self.create_subscription(DetectionArray, "/yolo/tracking", self._det_cb, 10)
         self.create_subscription(PointCloud2, self._proj_topic, self._proj_cb, 10)
         if pump > 0.0:
@@ -176,19 +185,24 @@ class CameraLidarDetectorNode(Node):
             f"fallback {self._n_seg_fallback} ground-only {self._n_seg_empty} of "
             f"{self._n_boxes} boxes | depth gate dropped {self._gate.dropped} of "
             f"{self._gate.dropped + self._gate.admitted} | class vote overrode "
-            f"{self._vote.overridden}"))
+            f"{self._vote.overridden} | untracked boxes added {self._untracked.added}, "
+            f"frames without /yolo/detections {self._untracked.unpaired}"))
         self.get_logger().info(
             f"camera_lidar_detector: /yolo/tracking + {self._proj_topic} -> {self._out_topic}"
             f"  enable_extent_estimation={self._enable_extent}"
             f"  segmentation_empty_fallback={self._empty_fallback}"
             f"  enable_depth_gate={self._enable_gate}"
-            f"  enable_class_vote={self._enable_class_vote}")
+            f"  enable_class_vote={self._enable_class_vote}"
+            f"  untracked_classes={','.join(sorted(self._untracked.classes)) or 'none'}")
 
     def _proj_cb(self, msg):
         self._proj.add(msg)
         self._pump()
 
     def _det_cb(self, msg):
+        # The raw message was published before tracking_node could answer it, so it is here already.
+        msg.detections = list(msg.detections) + self._untracked.missing(
+            (msg.header.stamp.sec, msg.header.stamp.nanosec), msg.detections)
         p = self._proj.match(msg.header, now=self._now(), payload=msg)
         if p.outcome is not DEFERRED:
             self._complete(p)
